@@ -158,7 +158,8 @@ python app.py
 
 ## 🌐 Deployment
 
-This project is deployed using Render.
+* This project is deployed using Render.
+* Live Preview: https://skill-shift.onrender.com/register
 
 ---
 
