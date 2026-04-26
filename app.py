@@ -16,8 +16,7 @@ New in v3:
 import os
 import re
 import json
-import psycopg2
-import psycopg2.extras
+import sqlite3
 import datetime
 import pandas as pd
 import pdfplumber
@@ -43,64 +42,44 @@ app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(hours=2)
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # ─────────────────────────────────────────────
-# PostgreSQL — connection + table bootstrap
+# SQLite — users + analysis history
 # ─────────────────────────────────────────────
-DATABASE_URL = os.environ.get("DATABpostgresql://skill_shift_db_user:FCm6yteC2Lp1tPVeNsar4VPM4qCm5Axe@dpg-d7mv9bhf9bms7387itm0-a/skill_shift_dbASE_URL")
+DB_PATH = "users.db"
 
 def get_db():
-    """
-    Open a fresh psycopg2 connection per request.
-    Uses RealDictCursor so columns are accessible by name
-    (e.g. user["username"]) exactly like SQLite's Row factory.
-    Render's DATABASE_URL starts with 'postgres://' but psycopg2
-    requires 'postgresql://', so we fix that here.
-    """
-    url = DATABASE_URL
-    if url and url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql://", 1)
-    conn = psycopg2.connect(url, cursor_factory=psycopg2.extras.RealDictCursor)
-    conn.autocommit = False
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
     return conn
 
 def init_db():
-    """Create all tables if they don't exist yet (runs once at startup)."""
-    conn = get_db()
-    try:
-        cur = conn.cursor()
-        cur.execute("""
+    with get_db() as conn:
+        conn.executescript("""
             CREATE TABLE IF NOT EXISTS users (
-                id       SERIAL PRIMARY KEY,
-                username TEXT   UNIQUE NOT NULL,
-                email    TEXT   UNIQUE NOT NULL,
-                password TEXT   NOT NULL,
-                created  TIMESTAMPTZ DEFAULT NOW()
+                id       INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT    UNIQUE NOT NULL,
+                email    TEXT    UNIQUE NOT NULL,
+                password TEXT    NOT NULL,
+                created  TEXT    DEFAULT (datetime('now'))
             );
-        """)
-        cur.execute("""
             CREATE TABLE IF NOT EXISTS analyses (
-                id           SERIAL PRIMARY KEY,
-                user_id      INTEGER REFERENCES users(id),
-                source       TEXT,
-                skills       TEXT,
-                top_job      TEXT,
-                top_score    INTEGER,
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id    INTEGER REFERENCES users(id),
+                source     TEXT,
+                skills     TEXT,
+                top_job    TEXT,
+                top_score  INTEGER,
                 resume_score INTEGER,
-                created      TIMESTAMPTZ DEFAULT NOW()
+                created    TEXT DEFAULT (datetime('now'))
             );
-        """)
-        cur.execute("""
             CREATE TABLE IF NOT EXISTS skill_progress (
-                id       SERIAL PRIMARY KEY,
-                user_id  INTEGER REFERENCES users(id),
-                skill    TEXT    NOT NULL,
-                learned  INTEGER DEFAULT 0,
-                updated  TIMESTAMPTZ DEFAULT NOW(),
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id    INTEGER REFERENCES users(id),
+                skill      TEXT NOT NULL,
+                learned    INTEGER DEFAULT 0,
+                updated    TEXT DEFAULT (datetime('now')),
                 UNIQUE(user_id, skill)
             );
         """)
-        conn.commit()
-    finally:
-        conn.close()
 
 init_db()
 
@@ -122,20 +101,12 @@ def save_analysis(user_id, source, skills, results, score):
     if not user_id or not results:
         return
     top = results[0]
-    conn = get_db()
-    try:
-        cur = conn.cursor()
-        cur.execute(
+    with get_db() as conn:
+        conn.execute(
             "INSERT INTO analyses (user_id, source, skills, top_job, top_score, resume_score) "
-            "VALUES (%s, %s, %s, %s, %s, %s)",
+            "VALUES (?,?,?,?,?,?)",
             (user_id, source, ", ".join(skills), top["title"], top["score"], score)
         )
-        conn.commit()
-    except Exception as e:
-        conn.rollback()
-        print(f"[SkillShift] save_analysis error: {e}")
-    finally:
-        conn.close()
 
 # ─────────────────────────────────────────────
 # Load & prepare dataset
@@ -1045,27 +1016,17 @@ def register():
             return redirect(url_for("register"))
 
         hashed = generate_password_hash(password)
-        conn = get_db()
         try:
-            cur = conn.cursor()
-            cur.execute(
-                "INSERT INTO users (username, email, password) VALUES (%s, %s, %s)",
-                (username, email, hashed)
-            )
-            conn.commit()
+            with get_db() as conn:
+                conn.execute(
+                    "INSERT INTO users (username, email, password) VALUES (?,?,?)",
+                    (username, email, hashed)
+                )
             flash("Account created! Please log in.", "success")
             return redirect(url_for("login"))
-        except psycopg2.errors.UniqueViolation:
-            conn.rollback()
+        except sqlite3.IntegrityError:
             flash("Username or email already exists.", "danger")
             return redirect(url_for("register"))
-        except Exception as e:
-            conn.rollback()
-            print(f"[SkillShift] register error: {e}")
-            flash("An error occurred. Please try again.", "danger")
-            return redirect(url_for("register"))
-        finally:
-            conn.close()
 
     return render_template("auth.html", mode="register")
 
@@ -1078,21 +1039,16 @@ def login():
         identifier = request.form.get("identifier", "").strip()
         password   = request.form.get("password", "")
 
-        conn = get_db()
-        try:
-            cur = conn.cursor()
-            cur.execute(
-                "SELECT * FROM users WHERE username = %s OR email = %s",
+        with get_db() as conn:
+            user = conn.execute(
+                "SELECT * FROM users WHERE username=? OR email=?",
                 (identifier, identifier)
-            )
-            user = cur.fetchone()
-        finally:
-            conn.close()
+            ).fetchone()
 
         if user and check_password_hash(user["password"], password):
             session.permanent = True
-            session["user_id"]  = user["id"]
-            session["username"] = user["username"]
+            session["user_id"]   = user["id"]
+            session["username"]  = user["username"]
             flash(f"Welcome back, {user['username']}! 👋", "success")
             return redirect(url_for("home"))
         else:
@@ -1112,16 +1068,11 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    conn = get_db()
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            "SELECT * FROM analyses WHERE user_id = %s ORDER BY created DESC LIMIT 10",
+    with get_db() as conn:
+        history = conn.execute(
+            "SELECT * FROM analyses WHERE user_id=? ORDER BY created DESC LIMIT 10",
             (session["user_id"],)
-        )
-        history = cur.fetchall()
-    finally:
-        conn.close()
+        ).fetchall()
     return render_template("dashboard.html", history=history)
 
 
@@ -1395,17 +1346,12 @@ def quiz_submit():
 def progress():
     """Show skill progress tracker for logged-in user."""
     user_id = session["user_id"]
-    # Get all skills the user has ever tracked
-    conn = get_db()
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            "SELECT skill, learned FROM skill_progress WHERE user_id = %s ORDER BY skill",
+    # Get all skills the user has ever analyzed
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT skill, learned FROM skill_progress WHERE user_id=? ORDER BY skill",
             (user_id,)
-        )
-        rows = cur.fetchall()
-    finally:
-        conn.close()
+        ).fetchall()
 
     tracked = {r["skill"]: r["learned"] for r in rows}
     # Suggest skills to track based on CORE_SKILLS + popular skills
@@ -1435,23 +1381,13 @@ def progress_toggle():
         return jsonify({"error": "No skill provided"}), 400
 
     user_id = session["user_id"]
-    conn = get_db()
-    try:
-        cur = conn.cursor()
-        cur.execute(
+    with get_db() as conn:
+        conn.execute(
             """INSERT INTO skill_progress (user_id, skill, learned, updated)
-               VALUES (%s, %s, %s, NOW())
-               ON CONFLICT (user_id, skill)
-               DO UPDATE SET learned = EXCLUDED.learned, updated = NOW()""",
+               VALUES (?,?,?,datetime('now'))
+               ON CONFLICT(user_id, skill) DO UPDATE SET learned=excluded.learned, updated=excluded.updated""",
             (user_id, skill, learned)
         )
-        conn.commit()
-    except Exception as e:
-        conn.rollback()
-        print(f"[SkillShift] progress_toggle error: {e}")
-        return jsonify({"error": "Database error"}), 500
-    finally:
-        conn.close()
     return jsonify({"ok": True, "skill": skill, "learned": learned})
 
 
