@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — Skill Shift</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+
+{% include 'partials/navbar.html' %}
+
+<div class="container py-5">
+  <div class="d-flex align-items-center justify-content-between mb-5">
+    <div>
+      <h2 class="fw-bold mb-1">My Dashboard</h2>
+      <p class="text-muted mb-0">Welcome back, <strong>{{ session.username }}</strong> 👋</p>
+    </div>
+    <a href="/" class="btn btn-primary rounded-pill px-4">
+      <i class="bi bi-plus-lg me-2"></i>New Analysis
+    </a>
+  </div>
+
+  {% if history %}
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="card-header bg-white border-bottom py-3 px-4">
+      <h5 class="fw-semibold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Recent Analyses</h5>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Date</th>
+            <th>Source</th>
+            <th>Skills</th>
+            <th>Top Match</th>
+            <th>Score</th>
+            <th>Resume</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in history %}
+          <tr>
+            <td class="ps-4 text-muted small">{{ row.created[:16] }}</td>
+            <td><span class="badge bg-primary-soft text-primary rounded-pill">{{ row.source }}</span></td>
+            <td class="small text-muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ row.skills }}</td>
+            <td class="fw-semibold">{{ row.top_job }}</td>
+            <td>
+              <span class="badge rounded-pill
+                {% if row.top_score >= 75 %}bg-success
+                {% elif row.top_score >= 50 %}bg-warning text-dark
+                {% else %}bg-danger{% endif %}">
+                {{ row.top_score }}%
+              </span>
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress flex-grow-1 rounded-pill" style="height:6px;min-width:60px">
+                  <div class="progress-bar
+                    {% if row.resume_score >= 75 %}bg-success
+                    {% elif row.resume_score >= 50 %}bg-warning
+                    {% else %}bg-danger{% endif %}"
+                    style="width:{{ row.resume_score }}%"></div>
+                </div>
+                <small class="fw-semibold">{{ row.resume_score }}</small>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-bar-chart-line fs-1 text-muted mb-3 d-block"></i>
+    <h5 class="text-muted">No analyses yet</h5>
+    <p class="text-muted small">Run your first analysis to see results here.</p>
+    <a href="/" class="btn btn-primary rounded-pill px-4 mt-2">Get Started</a>
+  </div>
+  {% endif %}
+</div>
+
+{% include 'partials/footer.html' %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% if mode == 'login' %}Sign In{% else %}Create Account{% endif %} — Skill Shift</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body class="auth-body">
+
+<div class="auth-wrapper">
+  <!-- Left panel -->
+  <div class="auth-left d-none d-lg-flex">
+    <div class="auth-left-content">
+      <div class="mb-4">
+        <span class="auth-logo"><span class="brand-skill">Skill</span><span class="brand-shift">Shift</span></span>
+      </div>
+      <h2 class="fw-bold text-white mb-3">Your Career<br/>Intelligence Platform</h2>
+      <p class="text-white-50 mb-5">Analyze skills, discover job matches, and get a personalized learning roadmap — all powered by local AI.</p>
+      <div class="auth-features">
+        <div class="auth-feature-item"><i class="bi bi-check-circle-fill text-success me-2"></i>TF-IDF hybrid recommendation engine</div>
+        <div class="auth-feature-item"><i class="bi bi-check-circle-fill text-success me-2"></i>CV upload & skill extraction</div>
+        <div class="auth-feature-item"><i class="bi bi-check-circle-fill text-success me-2"></i>Career roadmap & gap analysis</div>
+        <div class="auth-feature-item"><i class="bi bi-check-circle-fill text-success me-2"></i>100% local — no external APIs</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="auth-right">
+    <div class="auth-form-wrap">
+      <!-- Mobile logo -->
+      <div class="d-lg-none text-center mb-4">
+        <span class="auth-logo-dark"><span class="brand-skill">Skill</span><span class="brand-shift">Shift</span></span>
+      </div>
+
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 mb-4" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% if mode == 'login' %}
+      <!-- ── Login form ─────────────────────────────── -->
+      <h3 class="fw-bold mb-1">Welcome back</h3>
+      <p class="text-muted mb-4">Sign in to your Skill Shift account</p>
+
+      <form action="/login" method="post" novalidate>
+        <div class="mb-3">
+          <label class="form-label fw-medium">Username or Email</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            <input type="text" name="identifier" class="form-control" placeholder="Enter username or email" required autofocus/>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-medium">Password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input type="password" name="password" id="loginPwd" class="form-control" placeholder="Enter password" required/>
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePwd('loginPwd',this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold rounded-3 mb-3">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+        </button>
+        <p class="text-center text-muted small mb-0">
+          Don't have an account? <a href="/register" class="text-primary fw-semibold">Create one</a>
+        </p>
+      </form>
+
+      {% else %}
+      <!-- ── Register form ───────────────────────────── -->
+      <h3 class="fw-bold mb-1">Create account</h3>
+      <p class="text-muted mb-4">Join Skill Shift and start your career journey</p>
+
+      <form action="/register" method="post" novalidate>
+        <div class="mb-3">
+          <label class="form-label fw-medium">Username</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            <input type="text" name="username" class="form-control" placeholder="Choose a username" required autofocus/>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-medium">Email</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input type="email" name="email" class="form-control" placeholder="your@email.com" required/>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-medium">Password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input type="password" name="password" id="regPwd" class="form-control" placeholder="Min. 6 characters" required/>
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePwd('regPwd',this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-medium">Confirm Password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+            <input type="password" name="confirm" id="confirmPwd" class="form-control" placeholder="Repeat password" required/>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold rounded-3 mb-3">
+          <i class="bi bi-person-plus me-2"></i>Create Account
+        </button>
+        <p class="text-center text-muted small mb-0">
+          Already have an account? <a href="/login" class="text-primary fw-semibold">Sign in</a>
+        </p>
+      </form>
+      {% endif %}
+
+      <!-- Guest access -->
+      <div class="auth-divider my-4"><span>or</span></div>
+      <a href="/" class="btn btn-outline-secondary w-100 rounded-3">
+        <i class="bi bi-incognito me-2"></i>Continue as Guest
+      </a>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function togglePwd(id, btn) {
+    const input = document.getElementById(id);
+    const icon  = btn.querySelector('i');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.className = 'bi bi-eye-slash';
+    } else {
+      input.type = 'password';
+      icon.className = 'bi bi-eye';
+    }
+  }
+</script>
+</body>
+</html>

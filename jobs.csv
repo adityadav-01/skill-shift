@@ -1,0 +1,21 @@
+Job_Title,Skills,Category,Description,Salary_Range,Demand
+Data Analyst,"python,r,sql,excel,power bi,pandas,data visualization,statistics,tableau",Data & AI,Analyze data to drive business decisions using statistical tools and dashboards.,₹4L–₹12L,High
+Web Developer,"html,css,javascript,react,git,responsive design,bootstrap,nodejs",Web,Build and maintain websites and web applications for end users.,₹3L–₹10L,High
+Data Scientist,"python,r,machine learning,statistics,pandas,numpy,deep learning,tensorflow,scikit-learn",Data & AI,Develop predictive models and extract insights from large datasets.,₹8L–₹25L,Very High
+Backend Developer,"python,flask,sql,api,rest,postgresql,docker,django",Engineering,Design and maintain server-side logic and databases for applications.,₹5L–₹18L,High
+Frontend Developer,"html,css,javascript,react,typescript,figma,ux design,bootstrap",Web,Create interactive and visually appealing user interfaces.,₹4L–₹15L,High
+Machine Learning Engineer,"python,machine learning,tensorflow,pytorch,mlops,docker,kubernetes,scikit-learn",Data & AI,Build and deploy scalable machine learning systems in production.,₹10L–₹30L,Very High
+DevOps Engineer,"linux,docker,kubernetes,ci/cd,aws,terraform,bash,ansible",Engineering,Automate infrastructure and streamline software delivery pipelines.,₹8L–₹22L,High
+Full Stack Developer,"html,css,javascript,react,python,flask,sql,git,nodejs",Web,Handle both frontend and backend development across the full application stack.,₹6L–₹20L,Very High
+Business Intelligence Analyst,"sql,power bi,excel,tableau,data visualization,statistics,reporting,dax",Data & AI,Transform raw data into actionable business insights using BI tools.,₹5L–₹14L,High
+Cloud Engineer,"aws,azure,docker,kubernetes,terraform,linux,networking,gcp",Engineering,Design and manage cloud infrastructure for scalable applications.,₹10L–₹28L,Very High
+Cybersecurity Analyst,"networking,linux,python,ethical hacking,firewalls,siem,cryptography,penetration testing",Security,Protect systems and networks from cyber threats and vulnerabilities.,₹6L–₹20L,High
+Mobile App Developer,"flutter,dart,react native,javascript,android,ios,firebase,kotlin",Mobile,Build cross-platform mobile applications for Android and iOS.,₹5L–₹18L,High
+NLP Engineer,"python,nlp,transformers,hugging face,spacy,machine learning,deep learning,bert",Data & AI,Develop natural language processing systems and text-based AI models.,₹12L–₹35L,Very High
+Database Administrator,"sql,postgresql,mysql,mongodb,database design,backup,performance tuning,redis",Engineering,Manage and optimize databases for reliability and performance.,₹5L–₹16L,Medium
+UI/UX Designer,"figma,adobe xd,prototyping,user research,css,html,wireframing,sketch",Design,Design intuitive user experiences and visually compelling interfaces.,₹4L–₹14L,High
+AI Engineer,"python,machine learning,deep learning,tensorflow,pytorch,nlp,computer vision,mlops",Data & AI,Design and build AI systems and intelligent applications.,₹15L–₹40L,Very High
+Data Engineer,"python,sql,spark,hadoop,airflow,kafka,aws,data pipelines",Data & AI,Build and maintain data pipelines and infrastructure for analytics.,₹8L–₹25L,Very High
+Business Analyst,"sql,excel,power bi,requirements gathering,stakeholder management,agile,jira,reporting",Business,Bridge the gap between business needs and technical solutions.,₹4L–₹14L,High
+React Developer,"javascript,react,typescript,redux,html,css,git,rest api",Web,"Build modern and performant web applications using the React ecosystem.",₹5L–₹18L,High
+Python Developer,"python,django,flask,sql,rest api,git,docker,postgresql",Engineering,Develop robust backend systems and automation scripts using Python.,₹5L–₹18L,High

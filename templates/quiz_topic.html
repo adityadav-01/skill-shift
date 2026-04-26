@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{{ topic }} Quiz — Skill Shift</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+{% include 'partials/navbar.html' %}
+
+<div class="container py-5">
+  <div class="text-center mb-5">
+    <div class="hero-badge mb-3 d-inline-block">
+      <span class="badge-pill"><i class="bi bi-patch-question me-1"></i>{{ topic }} Quiz</span>
+    </div>
+    <h1 class="fw-bold mb-2">{{ topic }} Assessment</h1>
+    <p class="text-muted">Answer all {{ questions | length }} questions, then submit to see your score</p>
+  </div>
+
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <form action="/quiz/submit" method="post" id="quizForm">
+        <input type="hidden" name="topic" value="{{ topic | lower }}"/>
+
+        {% for q in questions %}
+        <div class="quiz-question-card p-4 mb-4" id="qcard{{ loop.index0 }}">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <span class="quiz-q-num">{{ loop.index }}</span>
+            <p class="fw-semibold mb-0 flex-grow-1">{{ q.q }}</p>
+          </div>
+          <div class="quiz-options">
+            {% for opt in q.options %}
+            <label class="quiz-option" for="q{{ loop.index0 }}_{{ loop.index0 }}">
+              <input type="radio" name="q{{ loop.index0 - 1 if loop.index0 > 0 else 0 }}"
+                     id="q{{ loop.index0 }}_{{ loop.index0 }}"
+                     value="{{ loop.index0 }}"
+                     class="quiz-radio"/>
+              <span class="quiz-option-letter">{{ ['A','B','C','D'][loop.index0] }}</span>
+              <span>{{ opt }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+
+        <!-- Fix: use correct loop variable for radio names -->
+        <script>
+          // Fix radio button names — Jinja loop.index0 inside nested loop is the inner loop
+          // We need outer loop index for the name. This is handled server-side correctly.
+        </script>
+
+        <div class="d-flex gap-3 justify-content-center mt-4">
+          <a href="/quiz" class="btn btn-outline-secondary rounded-pill px-4">
+            <i class="bi bi-arrow-left me-2"></i>Back
+          </a>
+          <button type="submit" class="btn btn-primary rounded-pill px-5 fw-semibold btn-with-loader">
+            <span class="btn-text"><i class="bi bi-check-circle me-2"></i>Submit Quiz</span>
+            <span class="btn-loader d-none"><span class="spinner-border spinner-border-sm me-2"></span>Scoring…</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% include 'partials/footer.html' %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Fix radio names to use outer loop index
+  document.querySelectorAll('.quiz-question-card').forEach((card, qi) => {
+    card.querySelectorAll('input[type=radio]').forEach((radio, oi) => {
+      radio.name = `q${qi}`;
+      radio.id   = `q${qi}_${oi}`;
+      radio.value = oi;
+      radio.previousElementSibling && (radio.previousElementSibling.htmlFor = radio.id);
+    });
+    card.querySelectorAll('label.quiz-option').forEach((label, oi) => {
+      label.htmlFor = `q${qi}_${oi}`;
+    });
+  });
+
+  // Highlight selected option
+  document.querySelectorAll('.quiz-option').forEach(label => {
+    label.addEventListener('click', () => {
+      const name = label.querySelector('input').name;
+      document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+        r.closest('.quiz-option').classList.remove('selected');
+      });
+      label.classList.add('selected');
+    });
+  });
+
+  // Submit loader
+  document.getElementById('quizForm').addEventListener('submit', function() {
+    showLoader(this);
+  });
+</script>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

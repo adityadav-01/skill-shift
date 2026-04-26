@@ -1,0 +1,7 @@
+flask
+pandas
+scikit-learn
+pdfplumber
+gunicorn
+psycopg2-binary
+werkzeug

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Results — Skill Shift</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+{% include 'partials/navbar.html' %}
+
+<div class="container py-5">
+
+  <!-- ── Page header ──────────────────────────────────────── -->
+  <div class="text-center mb-5">
+    <div class="hero-badge mb-3 d-inline-block">
+      <span class="badge-pill"><i class="bi bi-stars me-1"></i>Analysis Complete</span>
+    </div>
+    <h1 class="fw-bold mb-2">Your Eligibility Report</h1>
+    <p class="text-muted">Source: <span class="fw-semibold text-primary">{{ source }}</span></p>
+  </div>
+
+  <!-- ── Resume score card ─────────────────────────────────── -->
+  <div class="row justify-content-center mb-5">
+    <div class="col-lg-9">
+      <div class="score-card p-4 p-md-5">
+        <div class="row align-items-center g-4">
+
+          <!-- Circular score -->
+          <div class="col-md-3 text-center">
+            <div class="score-circle
+              {% if resume_score >= 75 %}score-high
+              {% elif resume_score >= 50 %}score-medium
+              {% else %}score-low{% endif %}">
+              <span class="score-num">{{ resume_score }}</span>
+              <span class="score-denom">/100</span>
+            </div>
+            <p class="mt-2 fw-semibold mb-1">Resume Score</p>
+            <span class="badge rounded-pill
+              {% if resume_score >= 75 %}bg-success
+              {% elif resume_score >= 50 %}bg-warning text-dark
+              {% else %}bg-danger{% endif %}">
+              {% if resume_score >= 75 %}Strong Profile
+              {% elif resume_score >= 50 %}Good Foundation
+              {% else %}Needs Work{% endif %}
+            </span>
+          </div>
+
+          <!-- Skills detected -->
+          <div class="col-md-5">
+            <h6 class="fw-semibold mb-2">
+              <i class="bi bi-tools me-2 text-primary"></i>Detected Skills
+              <span class="badge bg-primary-soft text-primary ms-1">{{ user_skills | length }}</span>
+            </h6>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              {% for skill in user_skills %}
+              <span class="skill-tag">{{ skill }}</span>
+              {% endfor %}
+            </div>
+            <!-- Profile strength bar -->
+            <div class="d-flex justify-content-between mb-1">
+              <small class="text-muted">Profile Strength</small>
+              <small class="fw-semibold">{{ resume_score }}%</small>
+            </div>
+            <div class="progress rounded-pill" style="height:8px">
+              <div class="progress-bar
+                {% if resume_score >= 75 %}bg-success
+                {% elif resume_score >= 50 %}bg-warning
+                {% else %}bg-danger{% endif %}
+                progress-bar-striped progress-bar-animated"
+                style="width:{{ resume_score }}%" data-width="{{ resume_score }}">
+              </div>
+            </div>
+          </div>
+
+          <!-- Structured feedback -->
+          <div class="col-md-4">
+            <!-- Strengths -->
+            {% if feedback_structured.strengths %}
+            <div class="feedback-section mb-2">
+              <div class="feedback-section-title text-success">
+                <i class="bi bi-check-circle-fill me-1"></i>Strengths
+              </div>
+              {% for s in feedback_structured.strengths %}
+              <div class="feedback-line">{{ s }}</div>
+              {% endfor %}
+            </div>
+            {% endif %}
+            <!-- Weaknesses -->
+            {% if feedback_structured.weaknesses %}
+            <div class="feedback-section mb-2">
+              <div class="feedback-section-title text-warning">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>Weaknesses
+              </div>
+              {% for w in feedback_structured.weaknesses %}
+              <div class="feedback-line">{{ w }}</div>
+              {% endfor %}
+            </div>
+            {% endif %}
+            <!-- Suggestions -->
+            {% if feedback_structured.suggestions %}
+            <div class="feedback-section">
+              <div class="feedback-section-title text-primary">
+                <i class="bi bi-lightbulb-fill me-1"></i>Suggestions
+              </div>
+              {% for sg in feedback_structured.suggestions %}
+              <div class="feedback-line">{{ sg }}</div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+
+        </div>
+
+        <!-- Download report form -->
+        <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <small class="text-muted">
+            <i class="bi bi-info-circle me-1"></i>
+            Scores: 60% semantic · 25% skill overlap · 15% core-skill bonus
+          </small>
+          <form action="/download_report" method="post">
+            <input type="hidden" name="skills" value="{{ user_skills | join(', ') }}"/>
+            <input type="hidden" name="source" value="{{ source }}"/>
+            <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+              <i class="bi bi-download me-1"></i>Download Report
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Charts row ────────────────────────────────────────── -->
+  <div class="row g-4 justify-content-center mb-5">
+    <!-- Eligibility distribution donut -->
+    <div class="col-md-5">
+      <div class="chart-card p-4 h-100">
+        <h6 class="fw-semibold mb-3"><i class="bi bi-pie-chart me-2 text-primary"></i>Eligibility Distribution</h6>
+        <div style="max-width:220px;margin:0 auto">
+          <canvas id="eligibilityChart"></canvas>
+        </div>
+      </div>
+    </div>
+    <!-- Top 5 scores bar chart -->
+    <div class="col-md-7">
+      <div class="chart-card p-4 h-100">
+        <h6 class="fw-semibold mb-3"><i class="bi bi-bar-chart me-2 text-primary"></i>Top 5 Job Matches</h6>
+        <canvas id="topJobsChart" style="max-height:200px"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Summary stats ─────────────────────────────────────── -->
+  {% set high_count   = jobs | selectattr('eligible', 'equalto', 'High')   | list | length %}
+  {% set medium_count = jobs | selectattr('eligible', 'equalto', 'Medium') | list | length %}
+  {% set low_count    = jobs | selectattr('eligible', 'equalto', 'Low')    | list | length %}
+
+  <div class="row g-3 justify-content-center mb-5">
+    <div class="col-6 col-md-3">
+      <div class="summary-stat text-center p-3 rounded-3 bg-success-soft">
+        <div class="fs-2 fw-bold text-success">{{ high_count }}</div>
+        <div class="small text-muted">High Eligibility</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="summary-stat text-center p-3 rounded-3 bg-warning-soft">
+        <div class="fs-2 fw-bold text-warning">{{ medium_count }}</div>
+        <div class="small text-muted">Medium Eligibility</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="summary-stat text-center p-3 rounded-3 bg-danger-soft">
+        <div class="fs-2 fw-bold text-danger">{{ low_count }}</div>
+        <div class="small text-muted">Low Eligibility</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="summary-stat text-center p-3 rounded-3 bg-primary-soft">
+        <div class="fs-2 fw-bold text-primary">{{ jobs | length }}</div>
+        <div class="small text-muted">Roles Analyzed</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Filter pills ──────────────────────────────────────── -->
+  <div class="d-flex justify-content-center mb-4 flex-wrap gap-2">
+    <ul class="nav nav-pills filter-pills" id="filterTabs">
+      <li class="nav-item">
+        <button class="nav-link active" onclick="filterJobs('all',this)">All ({{ jobs|length }})</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" onclick="filterJobs('High',this)">
+          <span class="dot dot-success"></span>High ({{ high_count }})
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" onclick="filterJobs('Medium',this)">
+          <span class="dot dot-warning"></span>Medium ({{ medium_count }})
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" onclick="filterJobs('Low',this)">
+          <span class="dot dot-danger"></span>Low ({{ low_count }})
+        </button>
+      </li>
+    </ul>
+  </div>
+
+  <!-- ── Job cards ─────────────────────────────────────────── -->
+  <div class="row g-4" id="jobsGrid">
+    {% for job in jobs %}
+    <div class="col-lg-6 job-card-col" data-eligible="{{ job.eligible }}">
+      <div class="job-card h-100 p-4">
+
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <h5 class="fw-bold mb-1">{{ job.title }}</h5>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="badge bg-secondary-soft text-secondary rounded-pill small">
+                <i class="bi bi-tag me-1"></i>{{ job.category }}
+              </span>
+              {% if job.salary %}
+              <span class="badge bg-success-soft text-success rounded-pill small">
+                <i class="bi bi-currency-rupee me-1"></i>{{ job.salary }}
+              </span>
+              {% endif %}
+              {% if job.demand %}
+              <span class="badge rounded-pill small
+                {% if job.demand == 'Very High' %}bg-danger text-white
+                {% elif job.demand == 'High' %}bg-warning text-dark
+                {% else %}bg-secondary-soft text-secondary{% endif %}">
+                <i class="bi bi-fire me-1"></i>{{ job.demand }} Demand
+              </span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="d-flex flex-column align-items-end gap-1">
+            <span class="eligibility-badge badge-{{ job.band_class }}">
+              {{ job.band_icon }} {{ job.eligible }}
+            </span>
+            <span class="confidence-badge">
+              <i class="bi bi-shield-check me-1"></i>{{ job.confidence }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <p class="text-muted small mb-3">{{ job.description }}</p>
+
+        <!-- Score bars -->
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-1">
+            <small class="fw-medium">Overall Match</small>
+            <small class="fw-bold
+              {% if job.score >= 75 %}text-success
+              {% elif job.score >= 50 %}text-warning
+              {% else %}text-danger{% endif %}">
+              {{ job.score }}%
+            </small>
+          </div>
+          <div class="progress rounded-pill mb-2" style="height:10px">
+            <div class="progress-bar
+              {% if job.score >= 75 %}bg-success
+              {% elif job.score >= 50 %}bg-warning
+              {% else %}bg-danger{% endif %}"
+              style="width:0%" data-width="{{ job.score }}">
+            </div>
+          </div>
+
+          <div class="row g-2">
+            <div class="col-4">
+              <div class="d-flex justify-content-between mb-1">
+                <small class="text-muted" style="font-size:.7rem">Semantic</small>
+                <small class="fw-medium" style="font-size:.7rem">{{ job.semantic }}%</small>
+              </div>
+              <div class="progress rounded-pill" style="height:4px">
+                <div class="progress-bar bg-info" style="width:{{ job.semantic }}%"></div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="d-flex justify-content-between mb-1">
+                <small class="text-muted" style="font-size:.7rem">Overlap</small>
+                <small class="fw-medium" style="font-size:.7rem">{{ job.overlap }}%</small>
+              </div>
+              <div class="progress rounded-pill" style="height:4px">
+                <div class="progress-bar bg-purple" style="width:{{ job.overlap }}%"></div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="d-flex justify-content-between mb-1">
+                <small class="text-muted" style="font-size:.7rem">Core</small>
+                <small class="fw-medium" style="font-size:.7rem">{{ job.core_bonus }}%</small>
+              </div>
+              <div class="progress rounded-pill" style="height:4px">
+                <div class="progress-bar bg-warning" style="width:{{ job.core_bonus }}%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Matched skills -->
+        {% if job.matched %}
+        <div class="mb-2">
+          <small class="fw-semibold text-success d-block mb-1">
+            <i class="bi bi-check-circle-fill me-1"></i>Matched
+          </small>
+          <div class="d-flex flex-wrap gap-1">
+            {% for s in job.matched %}
+            <span class="mini-tag tag-success">{{ s }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Top missing skills -->
+        {% if job.top_missing %}
+        <div class="mb-2">
+          <small class="fw-semibold text-danger d-block mb-1">
+            <i class="bi bi-x-circle-fill me-1"></i>Top Missing
+          </small>
+          <div class="d-flex flex-wrap gap-1">
+            {% for s in job.top_missing %}
+            <span class="mini-tag tag-danger">{{ s }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Why recommended -->
+        <div class="why-box mt-3">
+          <small class="fw-semibold d-block mb-1">
+            <i class="bi bi-info-circle me-1 text-primary"></i>Why Recommended
+          </small>
+          <small class="text-muted">{{ job.reason }}</small>
+        </div>
+
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ── Skill Priority Panel ─────────────────────────────── -->
+  {% if skills_with_priority %}
+  <div class="row justify-content-center mt-5 mb-4">
+    <div class="col-lg-9">
+      <div class="score-card p-4">
+        <h5 class="fw-bold mb-4"><i class="bi bi-layers me-2 text-primary"></i>Your Skills by Priority</h5>
+        <div class="row g-3">
+          {% for level, label, cls, icon in [('high','High Priority','success','bi-star-fill'),('medium','Medium Priority','warning','bi-star-half'),('low','Low Priority','secondary','bi-star')] %}
+          {% set level_skills = skills_with_priority | selectattr('priority','equalto',level) | list %}
+          {% if level_skills %}
+          <div class="col-md-4">
+            <div class="priority-panel priority-{{ level }} p-3 rounded-3">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi {{ icon }} text-{{ cls }}"></i>
+                <span class="fw-semibold small text-{{ cls }}">{{ label }}</span>
+              </div>
+              <div class="d-flex flex-wrap gap-1">
+                {% for item in level_skills %}
+                <span class="mini-tag tag-{{ cls if cls != 'secondary' else 'neutral' }}">{{ item.skill }}</span>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── Skill Gap Roadmap ──────────────────────────────────── -->
+  {% if gap_roadmap %}
+  <div class="row justify-content-center mb-5">
+    <div class="col-lg-9">
+      <div class="score-card p-4">
+        <h5 class="fw-bold mb-1"><i class="bi bi-map-fill me-2 text-warning"></i>Skill Gap Roadmap</h5>
+        <p class="text-muted small mb-4">Step-by-step plan to close your top skill gaps for the best-matching role</p>
+        <div class="row g-3">
+          {% for item in gap_roadmap %}
+          <div class="col-md-6">
+            <div class="gap-roadmap-card p-3 rounded-3 h-100">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="priority-dot priority-dot-{{ item.priority }}"></span>
+                <span class="fw-bold">{{ item.skill | title }}</span>
+                <span class="badge rounded-pill ms-auto
+                  {% if item.priority == 'high' %}bg-danger
+                  {% elif item.priority == 'medium' %}bg-warning text-dark
+                  {% else %}bg-secondary{% endif %} small">
+                  {{ item.priority | title }}
+                </span>
+              </div>
+              <ol class="gap-steps mb-0">
+                {% for step in item.steps %}
+                <li>{{ step }}</li>
+                {% endfor %}
+              </ol>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Back button -->
+  <div class="text-center mt-5">
+    <a href="/" class="btn btn-outline-primary btn-lg rounded-pill px-5">
+      <i class="bi bi-arrow-left me-2"></i>New Analysis
+    </a>
+  </div>
+
+</div>
+
+{% include 'partials/footer.html' %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // ── Chart data from Flask ─────────────────────────────────
+  const jobData = {{ jobs | tojson }};
+
+  // Eligibility donut
+  const eligCounts = { High: 0, Medium: 0, Low: 0 };
+  jobData.forEach(j => eligCounts[j.eligible]++);
+
+  new Chart(document.getElementById('eligibilityChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['High', 'Medium', 'Low'],
+      datasets: [{
+        data: [eligCounts.High, eligCounts.Medium, eligCounts.Low],
+        backgroundColor: ['#16a34a', '#d97706', '#dc2626'],
+        borderWidth: 0,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      cutout: '70%',
+      plugins: { legend: { position: 'bottom', labels: { padding: 12, font: { size: 12 } } } }
+    }
+  });
+
+  // Top 5 bar chart
+  const top5 = jobData.slice(0, 5);
+  new Chart(document.getElementById('topJobsChart'), {
+    type: 'bar',
+    data: {
+      labels: top5.map(j => j.title),
+      datasets: [{
+        label: 'Match Score',
+        data: top5.map(j => j.score),
+        backgroundColor: top5.map(j =>
+          j.score >= 75 ? 'rgba(22,163,74,.8)' :
+          j.score >= 50 ? 'rgba(217,119,6,.8)' : 'rgba(220,38,38,.8)'
+        ),
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      scales: {
+        x: { max: 100, grid: { color: 'rgba(0,0,0,.05)' } },
+        y: { grid: { display: false } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // ── Filter cards ──────────────────────────────────────────
+  function filterJobs(level, btn) {
+    document.querySelectorAll('#filterTabs .nav-link').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.job-card-col').forEach(card => {
+      card.style.display = (level === 'all' || card.dataset.eligible === level) ? '' : 'none';
+    });
+  }
+
+  // ── Animate progress bars ─────────────────────────────────
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.progress-bar[data-width]').forEach(bar => {
+      setTimeout(() => {
+        bar.style.transition = 'width 1s ease';
+        bar.style.width = bar.dataset.width + '%';
+      }, 300);
+    });
+  });
+</script>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>
